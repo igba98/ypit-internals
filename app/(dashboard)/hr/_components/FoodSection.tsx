@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Loader2, Pencil, Plus, Trash2, UtensilsCrossed, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, UtensilsCrossed, Wallet } from 'lucide-react';
 import { SlideInPanel } from '@/components/shared/SlideInPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,22 +29,51 @@ const MEAL_PILL: Record<MealSlot, string> = {
 };
 
 const dayName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { weekday: 'long' });
+  new Date(iso).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Today as YYYY-MM-DD in local time - the form's default day. */
+function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Shift a YYYY-MM by n months. */
+function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+/** Months between a day and today - a menu far from now is usually a slip. */
+function monthsFromNow(day: string): number {
+  const [y, m] = day.split('-').map(Number);
+  const now = new Date();
+  return (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth());
+}
 
 /** Ratiba ya chakula - the month's menu, day by day. */
 export function FoodScheduleSection({
   entries,
   canEdit,
+  month,
 }: {
   entries: FoodScheduleEntry[];
   canEdit: boolean;
+  /** YYYY-MM being shown. */
+  month: string;
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<FoodScheduleEntry | null>(null);
 
-  const planned = entries.reduce((n, e) => n + (e.estimatedCost ?? 0), 0);
 
   const onDelete = (e: FoodScheduleEntry) => {
     if (!confirm(`Remove the menu for ${formatDate(e.date)}?`)) return;
@@ -64,10 +94,37 @@ export function FoodScheduleSection({
         <UtensilsCrossed className="w-5 h-5 text-primary" />
         <div>
           <h2 className="font-semibold text-gray-900">Food Schedule</h2>
-          <p className="text-[11px] text-gray-500">Ratiba ya chakula · this month</p>
+          <p className="text-[11px] text-gray-500">Ratiba ya chakula</p>
+        </div>
+        {/* Month by month - it used to be pinned to the current month, so
+            last month's menus and anything saved for another month vanished. */}
+        <div className="flex items-center gap-1 ml-3">
+          <Link
+            href={`/hr?tab=FOOD_SCHEDULE&month=${shiftMonth(month, -1)}`}
+            className="p-1 rounded hover:bg-gray-100 text-gray-500"
+            aria-label="Previous month"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Link>
+          <span className="text-sm font-medium text-gray-900 min-w-[120px] text-center">
+            {monthLabel(month)}
+          </span>
+          <Link
+            href={`/hr?tab=FOOD_SCHEDULE&month=${shiftMonth(month, 1)}`}
+            className="p-1 rounded hover:bg-gray-100 text-gray-500"
+            aria-label="Next month"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/hr?tab=FOOD_SCHEDULE"
+            className="text-[11px] font-semibold text-primary hover:underline ml-1"
+          >
+            This month
+          </Link>
         </div>
         <span className="text-xs text-gray-400 ml-3">
-          {entries.length} day(s) · {formatCurrency(planned)} planned
+          {entries.length} day(s)
         </span>
         {canEdit && (
           <Button size="sm" className="ml-auto gap-1.5" onClick={() => setCreating(true)} disabled={busy}>
@@ -85,7 +142,6 @@ export function FoodScheduleSection({
               <th className="px-4 py-3 font-medium">Menu</th>
               <th className="px-4 py-3 font-medium">Provided by</th>
               <th className="px-4 py-3 font-medium text-right">Pax</th>
-              <th className="px-4 py-3 font-medium text-right">Est. cost</th>
               {canEdit && <th className="px-4 py-3 font-medium text-right">Actions</th>}
             </tr>
           </thead>
@@ -107,9 +163,6 @@ export function FoodScheduleSection({
                 </td>
                 <td className="px-4 py-3 text-gray-700">{e.providedBy ?? <span className="text-gray-300">-</span>}</td>
                 <td className="px-4 py-3 text-right text-gray-700">{e.headcount ?? <span className="text-gray-300">-</span>}</td>
-                <td className="px-4 py-3 text-right text-gray-900">
-                  {e.estimatedCost != null ? formatCurrency(e.estimatedCost) : <span className="text-gray-300">-</span>}
-                </td>
                 {canEdit && (
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button onClick={() => setEditing(e)} className="text-gray-400 hover:text-primary p-1" title="Edit">
@@ -124,8 +177,8 @@ export function FoodScheduleSection({
             ))}
             {entries.length === 0 && (
               <tr>
-                <td colSpan={canEdit ? 7 : 6} className="text-center py-12 text-gray-500">
-                  No menu set for this month yet.
+                <td colSpan={canEdit ? 6 : 5} className="text-center py-12 text-gray-500">
+                  No menu set for {monthLabel(month)}. Use the arrows to see other months.
                 </td>
               </tr>
             )}
@@ -163,12 +216,14 @@ function FoodEntryForm({
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
-  const [date, setDate] = useState(existing?.date?.slice(0, 10) ?? '');
+  // Default to today: an empty date field let the picker open on another
+  // month, and a tap there saved the menu somewhere nobody was looking.
+  const [date, setDate] = useState(() => existing?.date?.slice(0, 10) ?? todayISO());
   const [meal, setMeal] = useState<MealSlot>(existing?.meal ?? 'LUNCH');
+  const farOff = date ? Math.abs(monthsFromNow(date)) >= 2 : false;
   const [menu, setMenu] = useState(existing?.menu ?? '');
   const [providedBy, setProvidedBy] = useState(existing?.providedBy ?? '');
   const [headcount, setHeadcount] = useState(existing?.headcount != null ? String(existing.headcount) : '');
-  const [cost, setCost] = useState(existing?.estimatedCost != null ? String(existing.estimatedCost) : '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
 
   const submit = () => {
@@ -182,13 +237,14 @@ function FoodEntryForm({
         menu: menu.trim(),
         providedBy: providedBy.trim() || undefined,
         headcount: headcount !== '' ? Number(headcount) : undefined,
-        estimatedCost: cost !== '' ? Number(cost) : undefined,
         notes: notes.trim() || undefined,
       };
       const res = await saveFoodEntry(existing?.id ?? null, payload);
       if (res.success) {
-        toast.success(res.message);
+        toast.success(`${res.message} (${monthLabel(date.slice(0, 7))})`);
         onDone();
+        // Show the month it was saved in, so it can never seem to vanish.
+        router.push(`/hr?tab=FOOD_SCHEDULE&month=${date.slice(0, 7)}`);
         router.refresh();
       } else {
         toast.error(res.message);
@@ -202,6 +258,17 @@ function FoodEntryForm({
         <div className="space-y-2">
           <Label htmlFor="fd-date">Day *</Label>
           <Input id="fd-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          {date && (
+            <p className={`text-[11px] ${farOff ? 'text-amber-700 font-medium' : 'text-gray-500'}`}>
+              {farOff ? 'Check this - ' : ''}
+              {new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </p>
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="fd-meal">Meal</Label>
@@ -218,7 +285,9 @@ function FoodEntryForm({
         <Input id="fd-menu" value={menu} onChange={(e) => setMenu(e.target.value)} placeholder="e.g. Wali, maharage na nyama" />
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      {/* No per-day cost: the client wants money kept on the monthly food
+          budget, not on the daily menu (Nov 2026). */}
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label htmlFor="fd-by">Provided by</Label>
           <Input id="fd-by" value={providedBy} onChange={(e) => setProvidedBy(e.target.value)} placeholder="Cook / supplier" />
@@ -226,10 +295,6 @@ function FoodEntryForm({
         <div className="space-y-2">
           <Label htmlFor="fd-pax">Headcount</Label>
           <Input id="fd-pax" type="number" min="0" value={headcount} onChange={(e) => setHeadcount(e.target.value)} placeholder="18" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="fd-cost">Est. cost (TSh)</Label>
-          <Input id="fd-cost" type="number" min="0" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="90000" />
         </div>
       </div>
 

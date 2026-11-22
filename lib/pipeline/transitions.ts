@@ -135,12 +135,13 @@ export const TRANSITIONS: TransitionDef[] = [
     to: 'TRAVELLED',
     label: 'Mark as Travelled',
     allowedRoles: [...RO],
-    newOwnerRole: ROLES.OPERATIONS,
+    // Stays with the student's own officer; Operations takes over at the next
+    // step, "Confirm Arrival & Hand to Operations" (client request, Nov 2026).
+    newOwnerRole: ROLES.MARKETING_STAFF,
     requiredFields: [],
     notify: ['STUDENT', 'ALL_PARENTS', 'NEW_OWNER'],
-    notifyTeams: [ROLES.OPERATIONS],
     messageTemplate: (ctx) =>
-      `Safe travels, ${ctx.studentName}! All four travel sub-steps are complete. Our operations team will check in once you arrive.`,
+      `Safe travels, ${ctx.studentName}! All four travel sub-steps are complete. Your Relations Officer will check in once you arrive.`,
   },
   {
     from: 'TRAVELLED',

@@ -22,7 +22,8 @@ export const STAGE_OWNERS: Record<PipelineStage, Role[]> = {
   APPLICATION_SUBMITTED: [ROLES.ADMISSIONS],
   UNIVERSITY_ACCEPTED: RO_OWNERS,
   TRAVEL_PLANNING: RO_OWNERS,
-  TRAVELLED: [ROLES.OPERATIONS],
+  // The officer keeps the student until they confirm arrival and hand over.
+  TRAVELLED: RO_OWNERS,
   MONITORING: [ROLES.OPERATIONS],
 };
 

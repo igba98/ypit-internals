@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { CalendarClock, Loader2, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Loader2, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
 import { SlideInPanel } from '@/components/shared/SlideInPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,11 +60,27 @@ const timeLabel = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 /** The calendar, grouped by day so the week reads at a glance. */
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+}
+
+function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
 export function AppointmentsSection({
+  month,
   appointments,
   staff,
   canEdit,
 }: {
+  /** YYYY-MM being shown. */
+  month: string;
   appointments: Appointment[];
   staff: StaffOption[];
   canEdit: boolean;
@@ -97,7 +114,17 @@ export function AppointmentsSection({
       <div className="p-4 border-b border-gray-100 flex items-center gap-2">
         <CalendarClock className="w-5 h-5 text-primary" />
         <h2 className="font-semibold text-gray-900">Appointment Calendar</h2>
-        <span className="text-xs text-gray-400">{appointments.length} this month</span>
+        <div className="flex items-center gap-1 ml-2">
+          <Link href={`/administration?month=${shiftMonth(month, -1)}`} className="p-1 rounded hover:bg-gray-100 text-gray-500" aria-label="Previous month">
+            <ChevronLeft className="w-4 h-4" />
+          </Link>
+          <span className="text-sm font-medium text-gray-900 min-w-[120px] text-center">{monthLabel(month)}</span>
+          <Link href={`/administration?month=${shiftMonth(month, 1)}`} className="p-1 rounded hover:bg-gray-100 text-gray-500" aria-label="Next month">
+            <ChevronRight className="w-4 h-4" />
+          </Link>
+          <Link href="/administration" className="text-[11px] font-semibold text-primary hover:underline ml-1">This month</Link>
+        </div>
+        <span className="text-xs text-gray-400">{appointments.length} booked</span>
         {canEdit && (
           <Button size="sm" className="ml-auto gap-1.5" onClick={() => setCreating(true)} disabled={busy}>
             <Plus className="w-4 h-4" /> Book appointment
@@ -110,7 +137,7 @@ export function AppointmentsSection({
           <div className="w-14 h-14 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-3">
             <CalendarClock className="w-7 h-7 text-gray-400" />
           </div>
-          <p className="text-sm font-semibold text-gray-900">Nothing booked this month</p>
+          <p className="text-sm font-semibold text-gray-900">Nothing booked in {monthLabel(month)}</p>
           <p className="text-xs text-gray-500 mt-1">
             {canEdit ? 'Book the first appointment above.' : 'The calendar is empty.'}
           </p>
@@ -243,6 +270,8 @@ function AppointmentForm({
       if (res.success) {
         toast.success(res.message);
         onDone();
+        // Show the month it was booked in, so it can never seem to vanish.
+        router.push(`/administration?month=${date.slice(0, 7)}`);
         router.refresh();
       } else {
         toast.error(res.message);

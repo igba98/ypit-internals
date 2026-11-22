@@ -16,6 +16,12 @@ import { FoodBudgetSection, FoodScheduleSection } from './_components/FoodSectio
 
 const ALLOWED = ['OPERATIONS', 'MANAGING_DIRECTOR'];
 
+/** YYYY-MM for today, in local time (toISOString would slip a day in EAT). */
+function currentMonth(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 const TABS = [
   { key: 'TRAINING', label: 'Training & Orientations' },
   { key: 'FOOD_SCHEDULE', label: 'Food Schedule' },
@@ -44,7 +50,7 @@ async function staffOptions(): Promise<Pick<User, 'id' | 'fullName' | 'role'>[]>
 export default async function HrPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; month?: string }>;
 }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('ypit_session');
@@ -52,13 +58,20 @@ export default async function HrPage({
   const session = JSON.parse(sessionCookie.value) as Session;
   if (!pageAllowed(session, 'hr', ALLOWED)) redirect('/dashboard');
 
-  const { tab } = await searchParams;
+  const { tab, month } = await searchParams;
+  // The food schedule is browsed a month at a time. It used to be pinned to the
+  // current month, so anything saved for another month - and every October menu
+  // once November began - silently disappeared from view.
+  const shownMonth = /^\d{4}-\d{2}$/.test(month ?? '') ? month! : currentMonth();
+  const [yy, mm] = shownMonth.split('-').map(Number);
+  const monthFrom = `${shownMonth}-01`;
+  const monthTo = `${shownMonth}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}`;
   const active: TabKey = TABS.some((t) => t.key === tab) ? (tab as TabKey) : 'TRAINING';
   const editable = canEdit(session, 'hr', ALLOWED);
 
   const [trainings, foodSchedule, budgets, staff] = await Promise.all([
     active === 'TRAINING' ? listTrainings() : Promise.resolve([]),
-    active === 'FOOD_SCHEDULE' ? listFoodSchedule() : Promise.resolve([]),
+    active === 'FOOD_SCHEDULE' ? listFoodSchedule(monthFrom, monthTo) : Promise.resolve([]),
     active === 'FOOD_BUDGET' ? listFoodBudgets() : Promise.resolve([]),
     active === 'TRAINING' ? staffOptions() : Promise.resolve([]),
   ]);
@@ -115,7 +128,7 @@ export default async function HrPage({
         <TrainingSection sessions={trainings ?? []} staff={staff ?? []} canEdit={editable} />
       )}
       {active === 'FOOD_SCHEDULE' && (
-        <FoodScheduleSection entries={foodSchedule ?? []} canEdit={editable} />
+        <FoodScheduleSection entries={foodSchedule ?? []} canEdit={editable} month={shownMonth} />
       )}
       {active === 'FOOD_BUDGET' && (
         <FoodBudgetSection budgets={budgets ?? []} canEdit={editable} />

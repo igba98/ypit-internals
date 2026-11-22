@@ -29,14 +29,35 @@ async function staffOptions(): Promise<Pick<User, 'id' | 'fullName' | 'role'>[]>
  * calendar, office documentation and office assets. HR activities are a
  * separate page.
  */
-export default async function AdministrationPage() {
+/** YYYY-MM for today, in local time. */
+function currentMonth(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export default async function AdministrationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('ypit_session');
   if (!sessionCookie) redirect('/login');
   const session = JSON.parse(sessionCookie.value) as Session;
   if (!pageAllowed(session, 'administration', ALLOWED)) redirect('/dashboard');
 
-  const [appointments, staff] = await Promise.all([listAppointments(), staffOptions()]);
+  // Browsed a month at a time - pinned to the current month, anything booked
+  // for next month would have vanished from view (same trap as the food schedule).
+  const { month } = await searchParams;
+  const shownMonth = /^\d{4}-\d{2}$/.test(month ?? '') ? month! : currentMonth();
+  const [yy, mm] = shownMonth.split('-').map(Number);
+  const from = `${shownMonth}-01T00:00:00`;
+  const to = `${shownMonth}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}T23:59:59`;
+
+  const [appointments, staff] = await Promise.all([
+    listAppointments(new Date(from).toISOString(), new Date(to).toISOString()),
+    staffOptions(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -69,6 +90,7 @@ export default async function AdministrationPage() {
         </p>
       ) : (
         <AppointmentsSection
+          month={shownMonth}
           appointments={appointments}
           staff={staff}
           canEdit={canEdit(session, 'administration', ALLOWED)}

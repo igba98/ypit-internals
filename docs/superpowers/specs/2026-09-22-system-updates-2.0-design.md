@@ -580,3 +580,48 @@ Fixed the blindness rather than the gate:
 
 Verified on a clone of NOEL GODSON's exact state: button locked with the tooltip, strip showing
 the pending settlement, Finance approved, officer retried → MONITORING.
+
+## Client voice notes + video, 18 Nov 2026
+
+### Food schedule entries "not displaying"
+
+They were saved. Production had 14 menus, all entered by Lucy Masine; the two from 18 Nov landed on
+**1 Oct** and **21 Feb**. The video shows why: with the Day field empty, the date picker opened on
+October and one tap set the date there. The list was pinned to the current month, so anything
+outside it - including all of October's menus once November began - vanished from view.
+
+- The food schedule is browsed month by month (‹ November 2026 › · This month), via `?month=YYYY-MM`.
+- The Day field defaults to **today**, so the common case needs no picking.
+- The chosen day is spelled out under the field ("Saturday, 21 February 2026"), in amber when it is
+  two or more months from now.
+- After saving, the page jumps to the month the menu was saved in, so it can never seem to vanish.
+
+The appointment calendar had the identical current-month trap (nothing booked there yet, so not
+reported) and got the same treatment.
+
+The two mis-dated menus were left as they are - their intended dates are not known. Lucy can find
+them under October 2026 and February 2026 and correct the day with Edit.
+
+### No per-day cost on the food schedule
+
+The client wants money kept on the monthly food budget, not on each day's menu. The "Est. cost"
+field, column and the "TSh … planned" total are gone from the UI. The `estimatedCost` column stays
+(nullable) so nothing already stored is lost.
+
+### Mark as Travelled → the student's own officer, not Lucy
+
+The modal offered "Assign next owner (operations): Lucy Masine" because TRAVELLED was owned by
+Operations. It is now owned by the Relations Officers - the student stays with their own officer,
+who confirms arrival and hands them over on the next step, whose button already reads *"Confirm
+Arrival & Hand to Operations"*. MONITORING stays with Operations.
+
+`STAGE_OWNERS.TRAVELLED` → RO roles (backend and frontend); the transition's `newOwnerRole` is an
+RO role and it no longer pings the Operations team. With the owner fallback already in place, the
+student lands on their `marketingStaffId` when nobody is picked.
+
+The modal's notification preview was still resolving recipients from the demo user list - that is
+where "Lucy Masine (in_app)" came from. NEW_OWNER now previews whoever is actually selected from
+the real staff list.
+
+Verified: an RO marked a student travelled without choosing anyone → stage owner became that
+student's officer, and only that officer was notified.

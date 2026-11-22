@@ -54,10 +54,18 @@ export function AdvanceStageModal({ student, session, transition, staff, open, o
   }, [transition, student, values]);
 
   const recipients = useMemo(() => {
-    return transition.notify.flatMap(audience =>
-      resolveRecipients({ audience, studentId: student.id, newOwnerRole: transition.newOwnerRole })
-    );
-  }, [transition, student.id]);
+    return transition.notify.flatMap(audience => {
+      // The next owner is whoever is picked above, from the real staff list -
+      // the old preview read a demo list and named people who weren't chosen.
+      if (audience === 'NEW_OWNER') {
+        const owner = staff.find(u => u.id === assigneeId);
+        return owner
+          ? [{ kind: 'IN_APP' as const, userId: owner.id, name: owner.fullName }]
+          : [];
+      }
+      return resolveRecipients({ audience, studentId: student.id, newOwnerRole: transition.newOwnerRole });
+    });
+  }, [transition, student.id, staff, assigneeId]);
 
   const hasGuardians = getGuardiansForStudent(student.id).length > 0;
   const needsParent = transition.notify.some(a => a === 'PARENT_PRIMARY' || a === 'ALL_PARENTS');
