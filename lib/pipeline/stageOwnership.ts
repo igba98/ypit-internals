@@ -22,9 +22,10 @@ export const STAGE_OWNERS: Record<PipelineStage, Role[]> = {
   APPLICATION_SUBMITTED: [ROLES.ADMISSIONS],
   UNIVERSITY_ACCEPTED: RO_OWNERS,
   TRAVEL_PLANNING: RO_OWNERS,
-  // The officer keeps the student until they confirm arrival and hand over.
+  // The officer keeps the student once they've travelled...
   TRAVELLED: RO_OWNERS,
-  MONITORING: [ROLES.OPERATIONS],
+  // ...and through monitoring, rather than handing them to HR.
+  MONITORING: RO_OWNERS,
 };
 
 export function getStageOwners(stage: PipelineStage): Role[] {

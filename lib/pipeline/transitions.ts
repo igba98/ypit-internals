@@ -135,8 +135,8 @@ export const TRANSITIONS: TransitionDef[] = [
     to: 'TRAVELLED',
     label: 'Mark as Travelled',
     allowedRoles: [...RO],
-    // Stays with the student's own officer; Operations takes over at the next
-    // step, "Confirm Arrival & Hand to Operations" (client request, Nov 2026).
+    // Stays with the student's own officer through travel and monitoring
+    // (client request, Nov 2026).
     newOwnerRole: ROLES.MARKETING_STAFF,
     requiredFields: [],
     notify: ['STUDENT', 'ALL_PARENTS', 'NEW_OWNER'],
@@ -146,9 +146,11 @@ export const TRANSITIONS: TransitionDef[] = [
   {
     from: 'TRAVELLED',
     to: 'MONITORING',
-    label: 'Confirm Arrival & Hand to Operations',
+    // The same RO carries on into monitoring - not handed to Operations/HR
+    // (client request, Nov 2026).
+    label: 'Confirm Arrival & Start Monitoring',
     allowedRoles: [...RO, ROLES.OPERATIONS, ROLES.OPERATIONS_ASSISTANT],
-    newOwnerRole: ROLES.OPERATIONS,
+    newOwnerRole: ROLES.MARKETING_STAFF,
     requiredFields: [
       { key: 'arrivalConfirmedDate', label: 'Arrival confirmed date', kind: 'date', required: true },
       { key: 'localContactName', label: 'Local contact name', kind: 'text', required: true },

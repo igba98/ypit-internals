@@ -51,10 +51,10 @@ export const MODULES: ModuleDef[] = [
  */
 export const ROLE_MODULES: Partial<Record<Role, string[]>> = {
   IT_ADMIN: ['leads', 'enquiries', 'staff', 'equipment', 'website', 'vault', 'audit', 'tasks', 'reports'],
-  MARKETING_MANAGER: ['students', 'leads', 'enquiries', 'communication', 'travel', 'documents', 'tasks', 'reports'],
+  MARKETING_MANAGER: ['students', 'leads', 'enquiries', 'communication', 'travel', 'monitoring', 'documents', 'tasks', 'reports'],
   // Relations Officers (renamed from Marketing Staff) - travel folded in.
-  MARKETING_STAFF: ['students', 'leads', 'enquiries', 'communication', 'travel', 'tasks', 'reports'],
-  TRAVEL: ['students', 'leads', 'travel', 'applications', 'letters', 'tasks', 'reports'],
+  MARKETING_STAFF: ['students', 'leads', 'enquiries', 'communication', 'travel', 'monitoring', 'tasks', 'reports'],
+  TRAVEL: ['students', 'leads', 'travel', 'monitoring', 'applications', 'letters', 'tasks', 'reports'],
   FINANCE: ['students', 'finance', 'catalog', 'mous', 'partners', 'commissions', 'travel', 'tasks', 'reports'],
   ADMISSIONS: ['students', 'applications', 'documents', 'letters', 'catalog', 'travel', 'monitoring', 'tasks', 'reports'],
   // Administrator (formerly Operations).

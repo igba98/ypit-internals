@@ -625,3 +625,30 @@ the real staff list.
 
 Verified: an RO marked a student travelled without choosing anyone → stage owner became that
 student's officer, and only that officer was notified.
+
+## Client note, 29 Nov 2026 — "the same RO continues with monitoring, not Lucy (HR)"
+
+The 22 Nov change kept the student with their RO at *Mark as Travelled*. The next step,
+*Confirm Arrival & Hand to Operations*, still offered "Assign next owner (operations): Lucy
+Masine", because MONITORING was owned by Operations. The client: the same RO carries on with
+monitoring; Lucy is HR.
+
+- `STAGE_OWNERS.MONITORING` → RO roles (backend and frontend). With the existing owner fallback the
+  student lands on their own `marketingStaffId`; the transition's `newOwnerRole` is an RO role.
+- The button now reads **"Confirm Arrival & Start Monitoring"**. The arrival SMS is a client-approved
+  template that never mentioned Operations, so it is unchanged.
+- ROs could not open Monitoring at all, so ownership alone would have handed them a stage they could
+  not work. The monitoring module now admits the RO roles (and their assistants, via the `monitoring`
+  module key) for read and write, **scoped to their own students** with the same `ownBookWhere` /
+  `ownsStudent` rule as students and travel — list, detail, by-student, check-ins, and every mutation
+  (they all load through `getOne(id, actor)`). ROs get a *Monitoring* entry in their sidebar.
+
+Operations/Lucy keeps her existing, unscoped access to the monitoring module - the client asked for
+the RO to own the stage, not for her access to be removed. Worth confirming with them.
+
+Verified: RO confirmed arrival with nobody chosen → stage owner stayed the student's officer; the
+RO's monitoring list showed only her student, another RO got 403 on the record, and the RO logged
+a check-in. The student page button renders the new label.
+
+Testing note: the local dev server hit the OS file-watcher limit (`ENOSPC`) and served 404s; the
+frontend was verified with `next build && next start` instead.

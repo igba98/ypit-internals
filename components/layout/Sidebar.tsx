@@ -157,6 +157,8 @@ export function Sidebar({ initialCollapsed = false }: { initialCollapsed?: boole
         { label: 'My Students', href: '/students', icon: Users },
         { label: 'Follow-ups', href: '/follow-ups', icon: ListChecks },
         { label: 'Passport & Visa', href: '/travel', icon: Plane },
+        // Each officer monitors their own students after arrival.
+        { label: 'Monitoring', href: '/monitoring', icon: Activity },
         ...(session.role === 'TRAVEL'
           ? [{ label: 'Applications', href: '/applications', icon: FileText }]
           : [

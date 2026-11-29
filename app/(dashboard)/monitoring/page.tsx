@@ -37,7 +37,9 @@ export default async function MonitoringPage() {
   if (!sessionCookie) redirect('/login');
   const session = JSON.parse(sessionCookie.value) as Session;
 
-  const allowedRoles = ['OPERATIONS', 'MANAGING_DIRECTOR', 'ADMISSIONS'];
+  // Relations Officers monitor their own students after arrival (the backend
+  // scopes the list to them) - client request, Nov 2026.
+  const allowedRoles = ['OPERATIONS', 'MANAGING_DIRECTOR', 'ADMISSIONS', 'MARKETING_STAFF', 'TRAVEL', 'MARKETING_MANAGER'];
   if (!pageAllowed(session, 'monitoring', allowedRoles)) redirect('/dashboard');
 
   const { items: records, error } = await loadMonitoring();
